@@ -1,0 +1,42 @@
+name: AI Task (Claude Code)
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  implement:
+    if: github.event.label.name == 'ai-task'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          direct_prompt: |
+            Implement the request described in this issue (#${{ github.event.issue.number }}):
+
+            Title: ${{ github.event.issue.title }}
+            Body:
+            ${{ github.event.issue.body }}
+
+            Steps:
+            1. Create a new branch off the default branch.
+            2. Implement the change.
+            3. Commit and push the branch.
+            4. Open a pull request that references issue #${{ github.event.issue.number }} (use "Closes #${{ github.event.issue.number }}" in the PR body).
+            5. Comment on issue #${{ github.event.issue.number }} summarizing what was done and linking the PR.
+
+            If the request is unclear or too broad to implement safely, do not guess — instead comment on the issue explaining what clarification is needed, and do not open a PR.
+          claude_args: |
+            --allowed-tools "Bash(git:*),Bash(gh issue comment:*),Bash(gh pr create:*),Edit,Write,Read,Glob,Grep"
